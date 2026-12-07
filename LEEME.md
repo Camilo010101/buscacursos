@@ -13,7 +13,14 @@ Catálogo de cursos, charlas, concursos, hackathons y fondos para universitarios
 
 Si una fuente falla un día, se conservan sus fichas anteriores que sigan vigentes.
 
-No se usa la agenda de la UC: su servicio de datos exige una clave propia del sitio.
+## Fuentes que se probaron y no se pudieron usar
+
+- Agenda UC: su servicio de datos exige una clave propia del sitio.
+- ANID y BCI: bloquean el acceso automático.
+- XTB: no tiene un listado público de webinars.
+- Duoc UC: su agenda de eventos no se actualiza desde mayo de 2025 y su educación continua vive en eClass.
+- Corfo: las convocatorias se cargan con una consulta interna del sitio; no hay listado público legible.
+- fondos.gob.cl: responde en local pero no desde los servidores de GitHub.
 
 ## Antes de subir cambios
 

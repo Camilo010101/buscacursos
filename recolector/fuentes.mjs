@@ -428,6 +428,68 @@ async function santander() {
   return salida;
 }
 
+/* ---------- Sence: cursos gratuitos del Estado (buscador «Elige tu curso») ---------- */
+
+async function sence() {
+  const base = 'https://app-em-apibuscador-prod-brazilsout.azurewebsites.net/';
+  const hoy = isoDia(new Date());
+  const salida = [];
+  for (let pag = 1; pag <= 6; pag++) {
+    const r = await fetch(`${base}api/Course/search?query=&page=${pag}&pageSize=50&sortBy=1&sortDirection=1`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'User-Agent': 'Mozilla/5.0 (compatible; BuscaCursosBot/1.0)' },
+      body: JSON.stringify({ programFilter: [], modalityFilter: [], areaFilter: [], regionFilter: [], communeFilter: [] }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status} en Sence`);
+    const d = await r.json();
+    const lista = d.results || [];
+    for (const c of lista) {
+      if (!c.codigoCurso || !c.nombreCurso) continue;
+      const online = /learning|línea|linea|distancia/i.test(c.modalidad || '');
+      const parte = isoDia(c.fechaInicio);
+      const futuro = parte && parte >= hoy;
+      if (!online && !futuro) continue; // presencial ya iniciado: no sirve
+      const nombre = c.nombreCurso.trim();
+      const donde = [c.comuna, c.region].filter(Boolean).map((x) => x.charAt(0) + x.slice(1).toLowerCase()).join(', ');
+      salida.push(ficha('sence', {
+        titulo: nombre.charAt(0).toUpperCase() + nombre.slice(1),
+        url: `https://eligemejor.sence.cl/BuscarCursoNuevo/DetalleCursoDcp?curso=${encodeURIComponent(c.codigoCurso)}`,
+        tipo: 'curso',
+        institucion: 'Sence',
+        descripcion: [c.ejecutor && `Lo imparte ${c.ejecutor}.`, c.horasTotales > 0 && `${c.horasTotales} horas.`, c.esCertifica && 'Con certificación.'].filter(Boolean).join(' '),
+        modalidad: online ? 'online' : 'presencial',
+        precio: 'gratis',
+        inicio: futuro ? parte : null,
+        cierre: futuro ? parte : null,
+        lugar: online ? '' : donde,
+        extra: 'Curso gratuito del Estado',
+      }));
+    }
+    if (lista.length < 50) break;
+  }
+  return salida;
+}
+
+/* ---------- Inacap: diplomados destacados de Educación Continua (de pago) ---------- */
+
+async function inacap() {
+  const html = await traer('https://portal.inacap.cl/educacion-continua');
+  const porUrl = new Map();
+  const re = /<a href="(https:\/\/portal\.inacap\.cl\/educacion-continua\/resultado-de-busqueda\/detalle-cursos\?[^"]+)"[^>]*>[\s\S]*?perc-slide-image-caption [^>]*>([^<]+)</g;
+  for (const m of html.matchAll(re)) {
+    const titulo = limpiar(m[2]).replace(/\s*-\s*STEM$/i, '');
+    if (porUrl.has(m[1])) continue;
+    porUrl.set(m[1], ficha('inacap', {
+      titulo, url: m[1],
+      tipo: /diplomado/i.test(titulo) ? 'diplomado' : 'curso',
+      institucion: 'Inacap',
+      precio: 'pago',
+      extra: 'Educación Continua Inacap',
+    }));
+  }
+  return [...porUrl.values()];
+}
+
 export const FUENTES = [
   { clave: 'coursera', nombre: 'Coursera', sitio: 'https://www.coursera.org', leer: coursera },
   { clave: 'uabierta', nombre: 'UAbierta · U. de Chile', sitio: 'https://www.uabierta.uchile.cl', leer: uabierta },
@@ -440,5 +502,7 @@ export const FUENTES = [
   { clave: 'ctftime', nombre: 'CTFtime', sitio: 'https://ctftime.org', leer: ctftime },
   { clave: 'rankia', nombre: 'Rankia', sitio: 'https://www.rankia.cl/webinars', leer: rankia },
   { clave: 'santander', nombre: 'Santander Open Academy', sitio: 'https://www.santanderopenacademy.com/es/index.html', leer: santander },
+  { clave: 'sence', nombre: 'Sence', sitio: 'https://eligetucurso.sence.cl/', leer: sence },
+  { clave: 'inacap', nombre: 'Inacap · Educación Continua', sitio: 'https://portal.inacap.cl/educacion-continua', leer: inacap },
   { clave: 'fondos', nombre: 'fondos.gob.cl', sitio: 'https://www.fondos.gob.cl', leer: fondosGob },
 ];
