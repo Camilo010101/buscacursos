@@ -14,3 +14,9 @@ Catálogo de cursos, charlas, concursos, hackathons y fondos para universitarios
 Si una fuente falla un día, se conservan sus fichas anteriores que sigan vigentes.
 
 No se usa la agenda de la UC: su servicio de datos exige una clave propia del sitio.
+
+## Antes de subir cambios
+
+GitHub guarda el catálogo nuevo cada día, así que el repositorio remoto casi siempre va un paso adelante.
+Antes de editar: `git pull`. Antes de confirmar: `git checkout -- public/datos/catalogo.json`, para no
+subir el catálogo generado en local (el de GitHub manda).
