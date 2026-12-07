@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BuscaCursos · Cursos, charlas, concursos y fondos para universitarios en Chile</title>
+<meta name="description" content="Cursos, webinars, seminarios, concursos, hackathons y fondos para estudiantes universitarios en Chile, gratis y de pago, con acceso directo al sitio oficial. Se actualiza todos los días.">
+<meta property="og:title" content="BuscaCursos">
+<meta property="og:description" content="Todo lo que puedes aprender, ganar o postular siendo universitario en Chile, en un solo lugar.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f4f1e8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2317150f'/%3E%3Ccircle cx='28' cy='28' r='13' fill='none' stroke='%23ffe14a' stroke-width='6'/%3E%3Cpath d='M38 38l12 12' stroke='%23ffe14a' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<script>
+  // Tema antes de pintar, para que no parpadee.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('bc-tema'); } catch (e) {}
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+    document.documentElement.dataset.tema = t;
+  })();
+</script>
+</head>
+<body>
+<a class="saltar" href="#resultados">Ir a los resultados</a>
+
+<header class="barra">
+  <a class="marca" href="./" aria-label="BuscaCursos, inicio">
+    <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="currentColor"/><circle cx="28" cy="28" r="13" fill="none" stroke="var(--marca)" stroke-width="6"/><path d="M38 38l12 12" stroke="var(--marca)" stroke-width="7" stroke-linecap="round"/></svg>
+    <span><mark>Busca</mark>Cursos</span>
+  </a>
+  <nav class="barra-acciones" aria-label="Opciones">
+    <button type="button" class="boton-plano" id="ver-guardados" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span class="rotulo-guardados">Guardados</span> <span class="cuenta" id="cuenta-guardados">0</span>
+    </button>
+    <button type="button" class="boton-plano solo-icono" id="cambiar-tema" aria-label="Cambiar entre tema claro y oscuro">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    </button>
+  </nav>
+</header>
+
+<main>
+  <section class="portada">
+    <h1>Todo lo que puedes <mark>aprender</mark>, <mark>ganar</mark> o <mark>postular</mark> mientras estudias.</h1>
+    <p class="bajada">Cursos, charlas, concursos, hackathons y fondos para universitarios en Chile. Gratis y de pago, con enlace directo al sitio oficial.</p>
+
+    <form class="buscador" role="search" onsubmit="return false">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <label class="oculto" for="q">Buscar</label>
+      <input id="q" type="search" autocomplete="off" placeholder="Busca por tema, universidad o tipo: python, derecho, hackathon…">
+      <kbd>/</kbd>
+    </form>
+
+    <p class="estado" id="estado" aria-live="polite">Cargando el catálogo…</p>
+  </section>
+
+  <section class="pronto" id="pronto" hidden>
+    <div class="pronto-cabecera">
+      <h2>Se acaba el plazo</h2>
+      <p>Lo que cierra o parte en los próximos 7 días.</p>
+    </div>
+    <div class="pronto-carril" id="pronto-carril"></div>
+  </section>
+
+  <section class="catalogo" id="resultados">
+    <div class="pestanas" id="pestanas" role="tablist" aria-label="Tipo de actividad"></div>
+
+    <div class="filtros">
+      <div class="grupo" role="group" aria-label="Precio">
+        <button type="button" class="chip" data-filtro="precio" data-valor="gratis">Gratis</button>
+        <button type="button" class="chip" data-filtro="precio" data-valor="pago">De pago</button>
+      </div>
+      <div class="grupo" role="group" aria-label="Modalidad">
+        <button type="button" class="chip" data-filtro="modalidad" data-valor="online">Online</button>
+        <button type="button" class="chip" data-filtro="modalidad" data-valor="presencial">Presencial</button>
+      </div>
+      <div class="grupo" role="group" aria-label="Origen">
+        <button type="button" class="chip" data-filtro="chile" data-valor="1">Solo de Chile</button>
+        <button type="button" class="chip" data-filtro="fecha" data-valor="1">Con fecha</button>
+      </div>
+      <label class="selector"><span class="oculto">Área</span>
+        <select id="area"><option value="">Todas las áreas</option></select>
+      </label>
+      <label class="selector"><span class="oculto">Institución</span>
+        <select id="institucion"><option value="">Todas las instituciones</option></select>
+      </label>
+      <label class="selector orden"><span class="oculto">Orden</span>
+        <select id="orden">
+          <option value="pronto">Primero lo que cierra antes</option>
+          <option value="nuevo">Recién agregados</option>
+          <option value="az">De la A a la Z</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="resumen">
+      <p id="conteo"></p>
+      <button type="button" class="enlace" id="limpiar" hidden>Quitar filtros</button>
+    </div>
+
+    <ol class="lista" id="lista"></ol>
+
+    <div class="vacio" id="vacio" hidden>
+      <h3>No encontramos nada con esa búsqueda</h3>
+      <p>Prueba con otra palabra o quita algún filtro.</p>
+      <button type="button" class="boton" id="limpiar-2">Quitar filtros</button>
+    </div>
+
+    <div class="mas"><button type="button" class="boton" id="mas" hidden>Ver más</button></div>
+  </section>
+</main>
+
+<footer class="pie">
+  <div class="pie-columna">
+    <p class="pie-marca"><mark>Busca</mark>Cursos</p>
+    <p>Reunimos en un solo lugar lo que publican universidades, plataformas y organismos públicos. Cada ficha lleva al sitio oficial, donde se hace la inscripción.</p>
+    <p class="nota">BuscaCursos es un proyecto independiente y no pertenece a ninguna de las instituciones listadas. Revisa siempre fechas, valores y requisitos en el sitio oficial.</p>
+  </div>
+  <div class="pie-columna">
+    <h2>De dónde sale la información</h2>
+    <ul class="fuentes" id="fuentes"></ul>
+    <p class="nota" id="actualizado"></p>
+  </div>
+</footer>
+
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<script src="app.js" defer></script>
+</body>
+</html>

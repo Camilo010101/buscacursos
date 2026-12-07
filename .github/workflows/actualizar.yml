@@ -1,0 +1,45 @@
+# Actualiza BuscaCursos todos los días: recolecta, guarda el catálogo y publica el sitio.
+name: Actualizar y publicar
+
+on:
+  schedule:
+    - cron: '0 10 * * *'   # 07:00 en Chile (horario de verano)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Recolectar
+        run: node recolector/recolectar.mjs
+      - name: Guardar el catálogo en el repositorio
+        run: |
+          git config user.name "BuscaCursos"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/datos/catalogo.json
+          git diff --cached --quiet || git commit -m "Catálogo del $(date -u +%F)"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: publicar
+        uses: actions/deploy-pages@v4
