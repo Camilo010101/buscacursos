@@ -12,15 +12,15 @@
     { clave: 'cursos', nombre: 'Cursos', tipos: ['curso', 'diplomado'] },
     { clave: 'charlas', nombre: 'Charlas y seminarios', tipos: ['webinar', 'seminario', 'charla', 'evento'] },
     { clave: 'concursos', nombre: 'Concursos y hackathons', tipos: ['concurso', 'hackathon'] },
-    { clave: 'fondos', nombre: 'Fondos', tipos: ['fondo'] },
+    { clave: 'fondos', nombre: 'Becas y fondos', tipos: ['fondo', 'beca'] },
     { clave: 'cultura', nombre: 'Cultura', tipos: ['cultura'] },
   ];
   const NOMBRE_TIPO = {
     curso: 'Curso', diplomado: 'Diplomado', webinar: 'Webinar', seminario: 'Seminario', charla: 'Charla',
-    evento: 'Actividad', concurso: 'Concurso', hackathon: 'Hackathon', fondo: 'Fondo', cultura: 'Cultura',
+    evento: 'Actividad', concurso: 'Concurso', hackathon: 'Hackathon', fondo: 'Fondo', beca: 'Beca', cultura: 'Cultura',
   };
   const NOMBRE_PRECIO = { gratis: 'Gratis', pago: 'De pago', mixto: 'Gratis · certificado de pago' };
-  const CON_PLAZO = new Set(['concurso', 'hackathon', 'fondo']);
+  const CON_PLAZO = new Set(['concurso', 'hackathon', 'fondo', 'beca']);
 
   const estado = { q: '', tipo: '', precio: '', modalidad: '', chile: '', fecha: '', area: '', institucion: '', orden: 'pronto', guardados: false, pagina: 1 };
   let items = [];
@@ -43,7 +43,7 @@
 
   function cuando(f) {
     // Devuelve { rotulo, dia, mes, urgente, libre, frase }
-    const plazo = CON_PLAZO.has(f.tipo);
+    const plazo = CON_PLAZO.has(f.tipo) || (!f.inicio && !!f.cierre);
     if (!f.inicio && !f.cierre) {
       if (f.publicado) return { libre: true, dia: 'Ver fecha', frase: 'Fecha en el sitio oficial' };
       return { libre: true, dia: 'A tu ritmo', frase: 'Empiezas cuando quieras' };

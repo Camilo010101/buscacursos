@@ -3,7 +3,7 @@
 //
 // Ficha: { id, titulo, tipo, institucion, fuente, url, descripcion, modalidad,
 //          precio, area, inicio, cierre, lugar, chile, extra }
-//   tipo:      curso | diplomado | webinar | seminario | charla | concurso | hackathon | fondo | cultura | evento
+//   tipo:      curso | diplomado | webinar | seminario | charla | concurso | hackathon | fondo | beca | cultura | evento
 //   modalidad: online | presencial | mixta | ''
 //   precio:    gratis | pago | mixto | ''   (mixto = se cursa gratis, el certificado se paga)
 //   inicio / cierre: aaaa-mm-dd o null
@@ -349,6 +349,85 @@ async function fondosGob() {
   return [...porUrl.values()];
 }
 
+/* ---------- Rankia: webinars, cursos y eventos de finanzas e inversión ---------- */
+
+async function rankia() {
+  const porUrl = new Map();
+  for (const seccion of ['webinars', 'eventos', 'cursos']) {
+    let html;
+    try { html = await traer(`https://www.rankia.cl/${seccion}`); } catch { continue; }
+    for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)) {
+      let d;
+      try { d = JSON.parse(m[1]); } catch { continue; }
+      if (!['Course', 'Event'].includes(d['@type'])) continue;
+      const inst = d.hasCourseInstance || d;
+      const url = d.url || inst.url || d.provider?.url;
+      if (!url || porUrl.has(url)) continue;
+      const oferta = [].concat(d.offers || [])[0] || {};
+      const presencial = /Offline/.test(inst.eventAttendanceMode || '');
+      const inicio = isoDia(inst.startDate);
+      const ponente = [].concat(inst.performer || [])[0]?.name;
+      porUrl.set(url, ficha('rankia', {
+        titulo: d.name, url,
+        tipo: seccion === 'webinars' ? 'webinar' : seccion === 'cursos' ? 'curso' : presencial ? 'charla' : 'webinar',
+        institucion: 'Rankia',
+        descripcion: recortar(d.description),
+        modalidad: presencial ? 'presencial' : 'online',
+        precio: Number(oferta.price) > 0 ? 'pago' : 'gratis',
+        area: 'Negocios',
+        inicio,
+        cierre: isoDia(inst.endDate) || inicio,
+        lugar: presencial ? recortar(inst.location?.name || '', 90) : '',
+        extra: ponente ? `Con ${ponente}` : 'Finanzas e inversión',
+      }));
+    }
+  }
+  return [...porUrl.values()];
+}
+
+/* ---------- Santander Open Academy: becas y cursos abiertos a cualquier universidad ---------- */
+
+async function santander() {
+  const salida = [];
+  const hoy = isoDia(new Date());
+  for (const [recurso, tipo] of [['SOA_GRANT', 'beca'], ['SOA_COURSE', 'curso']]) {
+    for (let desde = 0; desde < 1200; desde += 100) {
+      const r = await fetch(`https://api-manager.universia.net/soa-content-discovery/api/contents?resourceType=${recurso}&limit=100&offset=${desde}`, {
+        headers: { Accept: 'application/json', 'Accept-Language': 'es', 'User-Agent': 'Mozilla/5.0 (compatible; BuscaCursosBot/1.0)' },
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status} en Santander Open Academy`);
+      const d = await r.json();
+      for (const x of d.results || []) {
+        const paises = x.countries || [];
+        const abierta = !(x.exclusiveUniversities || []).length;
+        const paraChile = paises.some((p) => /^(CL|CHL|chile)$/i.test(p));
+        // Solo lo que un estudiante en Chile puede postular: sin universidad exclusiva y sin restricción a otro país.
+        if (!paraChile && !(abierta && !paises.length)) continue;
+        if (x.status && x.status !== 'OPEN') continue;
+        if (!(x.languages || ['es']).some((l) => /^(es|en)/.test(l))) continue;
+        const cierre = isoDia(x.applicationDeadlineDate);
+        if (cierre && cierre < hoy) continue;
+        const modo = x.mode || '';
+        salida.push(ficha('santander', {
+          titulo: x.name || x.marketingTitle,
+          url: x.detailUrl,
+          tipo,
+          institucion: x.provider && !/santander/i.test(x.provider) ? `${x.provider} · Santander` : 'Santander Open Academy',
+          descripcion: recortar(x.shortDescription || x.description),
+          modalidad: modo === 'ONLINE' ? 'online' : modo === 'FACE_TO_FACE' ? 'presencial' : modo ? 'mixta' : '',
+          precio: 'gratis',
+          inicio: null,
+          cierre,
+          chile: paraChile,
+          extra: tipo === 'beca' ? 'Beca Santander' : 'Curso con postulación',
+        }));
+      }
+      if (desde + 100 >= (d.total || 0)) break;
+    }
+  }
+  return salida;
+}
+
 export const FUENTES = [
   { clave: 'coursera', nombre: 'Coursera', sitio: 'https://www.coursera.org', leer: coursera },
   { clave: 'uabierta', nombre: 'UAbierta · U. de Chile', sitio: 'https://www.uabierta.uchile.cl', leer: uabierta },
@@ -359,5 +438,7 @@ export const FUENTES = [
   { clave: 'devpost', nombre: 'Devpost', sitio: 'https://devpost.com/hackathons', leer: devpost },
   { clave: 'codeforces', nombre: 'Codeforces', sitio: 'https://codeforces.com', leer: codeforces },
   { clave: 'ctftime', nombre: 'CTFtime', sitio: 'https://ctftime.org', leer: ctftime },
+  { clave: 'rankia', nombre: 'Rankia', sitio: 'https://www.rankia.cl/webinars', leer: rankia },
+  { clave: 'santander', nombre: 'Santander Open Academy', sitio: 'https://www.santanderopenacademy.com/es/index.html', leer: santander },
   { clave: 'fondos', nombre: 'fondos.gob.cl', sitio: 'https://www.fondos.gob.cl', leer: fondosGob },
 ];
